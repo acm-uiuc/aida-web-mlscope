@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, auth, projectHref } from "../lib/api";
+import Modal from "./Modal";
 import { SignIn, useSession } from "./Session";
 
 function ProjectCards({ projects }) {
@@ -23,7 +24,7 @@ function ProjectCards({ projects }) {
 }
 
 function JoinProject({ token }) {
-  const [open, setOpen] = useState(false);
+  const codeInput = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -42,18 +43,13 @@ function JoinProject({ token }) {
   }
 
   return (
-    <>
-      <button type="button" className="button primary" onClick={() => setOpen(!open)} aria-expanded={open}>
-        {open ? "Close join form" : "Join a project"}
-      </button>
-      {open && (
-        <form onSubmit={join} className="inline-form">
-          <label>Project code <input name="code" required maxLength={80} autoComplete="off" /></label>
-          <button className="button" disabled={busy}>Join</button>
-          {error && <p className="form-error" role="alert">{error}</p>}
-        </form>
-      )}
-    </>
+    <Modal title="Join a project" primary initialFocus={codeInput} onOpen={() => setError("")}>
+      <form onSubmit={join} className="modal-form">
+        <label>Project code <input ref={codeInput} name="code" required maxLength={80} autoComplete="off" /></label>
+        <button className="button primary" disabled={busy}>{busy ? "Joining…" : "Join"}</button>
+        {error && <p className="form-error" role="alert">{error}</p>}
+      </form>
+    </Modal>
   );
 }
 

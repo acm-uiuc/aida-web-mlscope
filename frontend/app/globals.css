@@ -142,20 +142,39 @@ h1 {
 
 .inline-form { display: flex; gap: .7rem; align-items: flex-end; flex-wrap: wrap; }
 .project-actions .inline-form { width: 100%; }
-.sign-in-dialog {
-  width: min(27rem, calc(100% - 2rem));
-  padding: clamp(1rem, 5vw, 1.75rem);
+.modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(26rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  overflow: auto;
+  padding: clamp(1rem, 5vw, 1.5rem);
   border: 1px solid var(--border);
-  border-radius: .75rem;
+  border-radius: 1rem;
   background: var(--surface);
   color: var(--ink);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / .45);
 }
-.sign-in-dialog::backdrop { background: rgb(0 0 0 / .7); }
-.sign-in-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.25rem; }
-.sign-in-heading h2 { margin: 0; }
-.sign-in-options, .sign-in-options form { display: grid; gap: .7rem; }
-.sign-in-options form { margin-top: .35rem; }
+.modal::backdrop { background: rgb(0 0 0 / .7); }
+.modal-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.25rem; }
+.modal-heading h2 { margin: 0; }
+.sign-in-options, .modal-form { display: grid; gap: .7rem; }
 .sign-in-note { margin: 0; color: var(--secondary); font-size: .9rem; }
+.sign-in-divider { display: flex; align-items: center; gap: .75rem; color: var(--secondary); font-size: .9rem; }
+.sign-in-divider::before, .sign-in-divider::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+.button.google-sign-in {
+  position: relative;
+  min-height: 2.75rem;
+  padding-inline: 2.5rem;
+  border: 1px solid #747775;
+  border-radius: 2rem;
+  background: #fff;
+  color: #1f1f1f;
+  font: 500 .95rem/1.35 Roboto, Arial, sans-serif;
+}
+.button.google-sign-in img { position: absolute; left: .85rem; object-fit: contain; }
+.button.google-sign-in:hover:not(:disabled) { border-color: #747775; background: #f2f6fc; }
 label:not(.switch) { display: grid; gap: .3rem; font-weight: 600; }
 input:not([type=checkbox]), textarea {
   width: 100%;

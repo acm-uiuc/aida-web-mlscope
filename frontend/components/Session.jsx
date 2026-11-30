@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { auth, isGoogleSignInEnabled } from "../lib/api";
+import Modal from "./Modal";
 
 function returnUrl() {
   return window.location.origin + window.location.pathname + window.location.search;
@@ -24,8 +25,6 @@ export function useSession() {
 }
 
 export function SignIn() {
-  const dialog = useRef(null);
-  const titleId = useId();
   const googleStatusId = useId();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -48,7 +47,6 @@ export function SignIn() {
   function openSignIn() {
     setMessage("");
     setGoogle("loading");
-    dialog.current.showModal();
     setOpen(true);
   }
 
@@ -89,32 +87,27 @@ export function SignIn() {
   }
 
   return (
-    <>
-      <button type="button" className="button" onClick={openSignIn} aria-haspopup="dialog">Sign in</button>
-      <dialog ref={dialog} className="sign-in-dialog" aria-labelledby={titleId} onClose={() => setOpen(false)}>
-        <div className="sign-in-heading">
-          <h2 id={titleId}>Sign in</h2>
-          <button type="button" className="button compact" onClick={() => dialog.current.close()} autoFocus>Close</button>
-        </div>
-        <div className="sign-in-options">
-          <button type="button" className="button" onClick={signInWithGoogle}
-            disabled={busy || google !== "enabled"} aria-describedby={google !== "enabled" ? googleStatusId : undefined}>
-            Sign in with Google
-          </button>
-          {google !== "enabled" && (
-            <p className="sign-in-note" id={googleStatusId} role="status">
-              {google === "loading" ? "Checking Google sign-in…" :
-                google === "error" ? "Couldn’t check Google sign-in. You can still sign in by email." :
-                "Google sign-in isn’t set up yet. You can still sign in by email."}
-            </p>
-          )}
-          <form onSubmit={sendLink}>
-            <label>Email address <input name="email" type="email" autoComplete="email" required /></label>
-            <button className="button primary" disabled={busy}>Email me a sign-in link</button>
-          </form>
-          {message && <p className="form-message" role="status">{message}</p>}
-        </div>
-      </dialog>
-    </>
+    <Modal title="Sign in" onOpen={openSignIn} onClose={() => setOpen(false)}>
+      <div className="sign-in-options">
+        <button type="button" className="button google-sign-in" onClick={signInWithGoogle}
+          disabled={busy || google !== "enabled"} aria-describedby={google !== "enabled" ? googleStatusId : undefined}>
+          <img src="/google-g.png" width="18" height="18" alt="" />
+          <span>Sign in with Google</span>
+        </button>
+        {google !== "enabled" && (
+          <p className="sign-in-note" id={googleStatusId} role="status">
+            {google === "loading" ? "Checking Google sign-in…" :
+              google === "error" ? "Couldn’t check Google sign-in. You can still sign in by email." :
+              "Google sign-in isn’t set up yet. You can still sign in by email."}
+          </p>
+        )}
+        <div className="sign-in-divider">or</div>
+        <form className="modal-form" onSubmit={sendLink}>
+          <label>Email address <input name="email" type="email" autoComplete="email" required /></label>
+          <button className="button primary" disabled={busy}>Email me a sign-in link</button>
+        </form>
+        {message && <p className="form-message" role="status">{message}</p>}
+      </div>
+    </Modal>
   );
 }
