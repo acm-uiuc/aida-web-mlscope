@@ -75,9 +75,9 @@ Email sign-in works with the default local setup. To enable Google locally:
    }
    ```
 
-3. Restart Supabase with the CLI. Set `NEXT_PUBLIC_GOOGLE_SIGN_IN_ENABLED=true` in `frontend/.env.local` and restart Next.js. This enables the **Sign in with Google** button.
+3. Restart Supabase with the CLI and reopen the sign-in dialog. The **Sign in with Google** button enables itself when Supabase reports that Google is available.
 
-For production, enable Google under **Authentication → Sign In / Providers** in the hosted Supabase dashboard and put the production OAuth credentials there. Add the exact callback URL shown by Supabase to the Google OAuth client’s authorized redirect URIs, then set `NEXT_PUBLIC_GOOGLE_SIGN_IN_ENABLED=true` in the repository’s Actions variables and rebuild the site. Keep the Google client secret out of the frontend and Git.
+For production, enable Google under **Authentication → Sign In / Providers** in the hosted Supabase dashboard and put the production OAuth credentials there. Add the exact callback URL shown by Supabase to the Google OAuth client’s authorized redirect URIs. Keep the Google client secret out of the frontend and Git.
 
 ## Deploy
 

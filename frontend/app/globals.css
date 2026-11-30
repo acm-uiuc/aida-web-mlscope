@@ -141,8 +141,21 @@ h1 {
 .status-tag { display: inline-block; color: var(--secondary); border: 1px solid var(--border); border-radius: 1rem; padding: .12rem .55rem; font-size: .78rem; letter-spacing: 0; text-transform: none; }
 
 .inline-form { display: flex; gap: .7rem; align-items: flex-end; flex-wrap: wrap; }
-.project-actions .inline-form, .project-actions .sign-in-options { width: 100%; }
-.sign-in-options { display: grid; justify-items: start; gap: .7rem; }
+.project-actions .inline-form { width: 100%; }
+.sign-in-dialog {
+  width: min(27rem, calc(100% - 2rem));
+  padding: clamp(1rem, 5vw, 1.75rem);
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+.sign-in-dialog::backdrop { background: rgb(0 0 0 / .7); }
+.sign-in-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.25rem; }
+.sign-in-heading h2 { margin: 0; }
+.sign-in-options, .sign-in-options form { display: grid; gap: .7rem; }
+.sign-in-options form { margin-top: .35rem; }
+.sign-in-note { margin: 0; color: var(--secondary); font-size: .9rem; }
 label:not(.switch) { display: grid; gap: .3rem; font-weight: 600; }
 input:not([type=checkbox]), textarea {
   width: 100%;

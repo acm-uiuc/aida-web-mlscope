@@ -4,6 +4,18 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const auth = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey).auth : null;
 
+export async function isGoogleSignInEnabled(signal) {
+  if (!auth) return false;
+  const response = await fetch(`${supabaseUrl.replace(/\/$/, "")}/auth/v1/settings`, {
+    headers: { apikey: supabaseKey },
+    signal,
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Couldn’t check Google sign-in.");
+  const settings = await response.json();
+  return settings.external?.google === true;
+}
+
 const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
 export function projectHref(id) {

@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { auth } from "../lib/api";
-
-const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN_ENABLED === "true";
+import { useEffect, useId, useRef, useState } from "react";
+import { auth, isGoogleSignInEnabled } from "../lib/api";
 
 function returnUrl() {
   return window.location.origin + window.location.pathname + window.location.search;
@@ -26,9 +24,33 @@ export function useSession() {
 }
 
 export function SignIn() {
+  const dialog = useRef(null);
+  const titleId = useId();
+  const googleStatusId = useId();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [google, setGoogle] = useState("loading");
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    isGoogleSignInEnabled(controller.signal)
+      .then((enabled) => {
+        if (!controller.signal.aborted) setGoogle(enabled ? "enabled" : "unavailable");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setGoogle("error");
+      });
+    return () => controller.abort();
+  }, [open]);
+
+  function openSignIn() {
+    setMessage("");
+    setGoogle("loading");
+    dialog.current.showModal();
+    setOpen(true);
+  }
 
   async function sendLink(event) {
     event.preventDefault();
@@ -50,14 +72,7 @@ export function SignIn() {
   }
 
   async function signInWithGoogle() {
-    if (!googleEnabled) {
-      setMessage("Google sign-in isn’t configured yet. You can still sign in by email.");
-      return;
-    }
-    if (!auth) {
-      setMessage("Sign-in is unavailable until Supabase Auth is configured.");
-      return;
-    }
+    if (google !== "enabled") return;
     setBusy(true);
     setMessage("");
     try {
@@ -75,21 +90,31 @@ export function SignIn() {
 
   return (
     <>
-      <button type="button" className="button" onClick={() => setOpen(!open)} aria-expanded={open}>
-        {open ? "Close sign-in" : "Sign in"}
-      </button>
-      {open && (
+      <button type="button" className="button" onClick={openSignIn} aria-haspopup="dialog">Sign in</button>
+      <dialog ref={dialog} className="sign-in-dialog" aria-labelledby={titleId} onClose={() => setOpen(false)}>
+        <div className="sign-in-heading">
+          <h2 id={titleId}>Sign in</h2>
+          <button type="button" className="button compact" onClick={() => dialog.current.close()} autoFocus>Close</button>
+        </div>
         <div className="sign-in-options">
-          <button type="button" className="button" onClick={signInWithGoogle} disabled={busy}>
+          <button type="button" className="button" onClick={signInWithGoogle}
+            disabled={busy || google !== "enabled"} aria-describedby={google !== "enabled" ? googleStatusId : undefined}>
             Sign in with Google
           </button>
-          <form className="inline-form" onSubmit={sendLink}>
+          {google !== "enabled" && (
+            <p className="sign-in-note" id={googleStatusId} role="status">
+              {google === "loading" ? "Checking Google sign-in…" :
+                google === "error" ? "Couldn’t check Google sign-in. You can still sign in by email." :
+                "Google sign-in isn’t set up yet. You can still sign in by email."}
+            </p>
+          )}
+          <form onSubmit={sendLink}>
             <label>Email address <input name="email" type="email" autoComplete="email" required /></label>
             <button className="button primary" disabled={busy}>Email me a sign-in link</button>
           </form>
           {message && <p className="form-message" role="status">{message}</p>}
         </div>
-      )}
+      </dialog>
     </>
   );
 }
