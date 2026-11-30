@@ -94,6 +94,10 @@ For production, enable Google under **Authentication → Sign In / Providers** i
 4. In GitHub, set the values from `frontend/.env.example` as repository **Actions variables**, using the deployed HTTPS API URL. Optionally set the confirmed SIGAIDA Instagram URL. The footer links to ACM’s Instagram until that variable is set. Only the public Supabase key belongs in frontend settings.
 5. Under **Settings → Pages**, use **GitHub Actions** as the publishing source and retain the custom domain. The workflow builds on pull requests and publishes the static export from `reorganize-site`. With no API URL configured, the public pages and ML Scope still publish while the Projects page shows that its server is pending.
 
+### Current FastAPI deployment
+
+The ACM site uses the [Vercel FastAPI deployment](https://fastapi-python-boilerplate-virid-psi.vercel.app/health). Vercel deploys the [backend repository](https://github.com/AneeshKalla/fastapi-python-boilerplate) from its `main` branch. When updating the backend, copy the committed `backend/main.py`, `backend/content.py`, and `backend/requirements.txt` from this repository into that repository and push. Vercel stores the hosted Supabase settings and allows frontend requests from `https://aida.acm.illinois.edu`.
+
 `npm run build` from `frontend/` writes the export to `frontend/out/`. Project links use `/projects/view/?id=…` so new projects open directly without a frontend rebuild. Uploaded writeup images go through the same access checks as their project. Demo videos are provided by external hosts, so their privacy also depends on the video host’s settings.
 
 ### Publishing the GitHub Pages copy
