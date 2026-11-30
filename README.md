@@ -95,3 +95,7 @@ For production, enable Google under **Authentication → Sign In / Providers** i
 5. Under **Settings → Pages**, switch the publishing source to **GitHub Actions** and retain the custom domain. The workflow builds on pull requests and publishes the static export from `main`.
 
 `npm run build` from `frontend/` writes the export to `frontend/out/`. Project links use `/projects/view/?id=…` so new projects open directly without a frontend rebuild. Uploaded writeup images go through the same access checks as their project. Demo videos are provided by external hosts, so their privacy also depends on the video host’s settings.
+
+### Publishing the GitHub Pages copy
+
+The public [Pages repository](https://github.com/AneeshKalla/sigaida-website-pages) contains the generated frontend. Build with `NEXT_PUBLIC_BASE_PATH=/sigaida-website-pages` and the hosted Supabase public values. Set `NEXT_PUBLIC_API_URL` to the deployed FastAPI HTTPS URL, or explicitly set it to an empty string to publish without the project archive. Copy `frontend/out/` to the root of the Pages repository's `main` branch, keep an empty `.nojekyll` file there, and push. GitHub Pages publishes that branch.

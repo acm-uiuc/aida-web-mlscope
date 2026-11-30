@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { api } from "../lib/api";
+import { api, hasProjectApi } from "../lib/api";
 import { SignIn, useSession } from "./Session";
 import Writeup from "./Writeup";
 
@@ -106,7 +106,7 @@ export default function ProjectDetail() {
   const validId = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id || "");
 
   useEffect(() => {
-    if (!ready || !validId) return;
+    if (!ready || !validId || !hasProjectApi) return;
     const controller = new AbortController();
     api(`/projects/${id}`, { token, signal: controller.signal })
       .then((project) => {
@@ -122,7 +122,9 @@ export default function ProjectDetail() {
   }, [id, scope, token, ready, validId]);
 
   const project = result?.scope === scope ? result.project : null;
-  const failure = !validId ? "Choose a project from the archive." : error?.scope === scope ? error.message : "";
+  const failure = !validId ? "Choose a project from the archive." :
+    !hasProjectApi ? "The project archive will open once its server is connected." :
+    error?.scope === scope ? error.message : "";
   const edit = editing === scope && project?.can_edit && !!session;
 
   function view() {
@@ -140,7 +142,7 @@ export default function ProjectDetail() {
       <Link href="/projects/" className="text-link back">All projects</Link>
       {failure && <div className="panel">
         <p role="alert">{failure}</p>
-        {validId && ready && !session && <SignIn />}
+        {hasProjectApi && validId && ready && !session && <SignIn />}
       </div>}
       {!project && !failure && <p role="status">Loading project…</p>}
       {project && (

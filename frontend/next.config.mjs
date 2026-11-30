@@ -8,5 +8,9 @@ export default function config(phase) {
       rewrites: async () => [{ source: "/ml_scope/", destination: "/ml_scope/index.html" }],
     };
   }
-  return { output: "export", trailingSlash: true };
+  return {
+    output: "export",
+    trailingSlash: true,
+    basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
+  };
 }

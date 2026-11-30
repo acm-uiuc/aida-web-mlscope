@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { api, auth, projectHref } from "../lib/api";
+import { api, auth, projectHref, hasProjectApi } from "../lib/api";
+import { publicPath } from "../lib/site";
 import Modal from "./Modal";
 import { SignIn, useSession } from "./Session";
 
@@ -35,7 +36,7 @@ function JoinProject({ token }) {
     setError("");
     try {
       const { id } = await api("/projects/join", { token, method: "POST", body: { code } });
-      window.location.assign(projectHref(id));
+      window.location.assign(publicPath(projectHref(id)));
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -157,7 +158,7 @@ export default function Projects() {
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !hasProjectApi) return;
     const controller = new AbortController();
     api("/projects", { token, signal: controller.signal })
       .then((data) => setResult({ token, reload, ...data }))
@@ -183,7 +184,7 @@ export default function Projects() {
           <p className="page-intro">See what SIGAIDA teams have built, from the demo to the methods behind it.</p>
         </div>
         <div className="actions project-actions">
-          {ready && (session ? (
+          {hasProjectApi && ready && (session ? (
             <>
               <JoinProject token={token} />
               <button type="button" className="button" onClick={async () => {
@@ -197,7 +198,8 @@ export default function Projects() {
       {accountError && <p className="form-error" role="alert">{accountError}</p>}
       {data?.is_moderator && <ModeratorPanel token={token} onChange={() => setReload((value) => value + 1)} />}
       {error && <div className="panel"><p role="alert">{error}</p><button className="button" onClick={() => setReload(reload + 1)}>Retry</button></div>}
-      {!data && !error && <p role="status">Loading projects…</p>}
+      {!hasProjectApi && <div className="panel"><p>The project archive will open once its server is connected.</p></div>}
+      {hasProjectApi && !data && !error && <p role="status">Loading projects…</p>}
       {privateProjects.length > 0 && <section className="project-group"><h2>Private projects</h2><ProjectCards projects={privateProjects} /></section>}
       {data && published.length === 0 && <div className="panel"><p>No projects have been published yet.</p></div>}
       {semesters.map((semester) => (

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { auth, isGoogleSignInEnabled } from "../lib/api";
+import { publicPath } from "../lib/site";
 import Modal from "./Modal";
 
 function returnUrl() {
@@ -91,7 +92,7 @@ export function SignIn() {
       <div className="sign-in-options">
         <button type="button" className="button google-sign-in" onClick={signInWithGoogle}
           disabled={busy || google !== "enabled"} aria-describedby={google !== "enabled" ? googleStatusId : undefined}>
-          <img src="/google-g.png" width="18" height="18" alt="" />
+          <img src={publicPath("/google-g.png")} width="18" height="18" alt="" />
           <span>Sign in with Google</span>
         </button>
         {google !== "enabled" && (

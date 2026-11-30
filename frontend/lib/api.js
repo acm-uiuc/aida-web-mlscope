@@ -16,7 +16,9 @@ export async function isGoogleSignInEnabled(signal) {
   return settings.external?.google === true;
 }
 
-const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+const localApi = process.env.NODE_ENV === "development" ? "http://localhost:8000" : "";
+const apiUrl = (process.env.NEXT_PUBLIC_API_URL || localApi).replace(/\/$/, "");
+export const hasProjectApi = Boolean(apiUrl);
 
 export function projectHref(id) {
   return `/projects/view/?id=${encodeURIComponent(id)}`;

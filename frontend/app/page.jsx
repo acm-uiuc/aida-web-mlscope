@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { discord } from "../lib/site";
+import { discord, publicPath } from "../lib/site";
 
 const layers = [[37, 62], [25, 50, 75], [35, 65], [50]];
 
@@ -47,7 +47,7 @@ export default function Home() {
             <p className="eyebrow">Learn</p>
             <h2>From fundamentals to transformers.</h2>
             <p>Start with linear regression and neural networks, then work your way up to convolutional neural networks and transformers. Our ML Scope materials include exercises, notebooks, and solutions.</p>
-            <a className="text-link" href="/ml_scope/">Explore ML Scope</a>
+            <a className="text-link" href={publicPath("/ml_scope/")}>Explore ML Scope</a>
           </article>
           <article>
             <p className="eyebrow">Build</p>

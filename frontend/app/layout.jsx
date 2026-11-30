@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { discord, instagram } from "../lib/site";
+import { discord, instagram, publicPath } from "../lib/site";
 import "./globals.css";
 
 export const metadata = {
   title: { default: "SIGAIDA · Illinois", template: "%s · SIGAIDA" },
   description: "The Special Interest Group for Artificial Intelligence and Data Science at the University of Illinois Urbana-Champaign.",
-  icons: { icon: "/ml_scope/aida-logo.jpeg" },
+  icons: { icon: publicPath("/ml_scope/aida-logo.jpeg") },
 };
 
 export default function Layout({ children }) {
@@ -16,12 +16,12 @@ export default function Layout({ children }) {
         <header className="site-header">
           <div className="shell header-row">
             <Link className="brand" href="/">
-              <img src="/ml_scope/aida-logo.jpeg" alt="" width="32" height="32" />
+              <img src={publicPath("/ml_scope/aida-logo.jpeg")} alt="" width="32" height="32" />
               SIGAIDA<span>.</span>
             </Link>
             <nav aria-label="Main navigation">
               <Link href="/projects/">Projects</Link>
-              <a href="/ml_scope/">ML Scope</a>
+              <a href={publicPath("/ml_scope/")}>ML Scope</a>
               <a className="nav-join" href={discord} target="_blank" rel="noopener noreferrer">Join Discord</a>
             </nav>
           </div>
