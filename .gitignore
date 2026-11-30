@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+frontend/public/ml_scope/
+frontend/public/CNAME
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
