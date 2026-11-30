@@ -56,6 +56,8 @@ on conflict do nothing;
 
 Moderators can create a private project from the Projects page and share its code with the team. Members can enter that code, edit the project, and save it as public or private. Once members have joined, rotating the code only prevents new joins using the old code.
 
+In project edit mode, teams can add a Google Slides link, upload a presentation PDF up to 4 MB, or use both. PDFs follow the project's visibility. Google Slides access depends on the deck's sharing settings.
+
 Stop Supabase with `npx --yes supabase@3.4.0 stop`. The local data is preserved. To add a schema change, run `npx --yes supabase@3.4.0 migration new <name>` and add the SQL to the generated file. Apply pending migrations to a running local database with `npx --yes supabase@3.4.0 migration up`.
 
 ### Google sign-in

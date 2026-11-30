@@ -18,7 +18,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from content import (
-    DEFAULT_WRITEUP, IMAGE_TYPES, MAX_IMAGE_BYTES, JoinProject, ProjectBasics, ProjectEdit,
+    DEFAULT_WRITEUP, IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_PRESENTATION_BYTES, JoinProject, ProjectBasics, ProjectEdit,
 )
 
 load_dotenv(Path(__file__).with_name(".env"))
@@ -118,7 +118,7 @@ def can_edit(db, actor, project_id):
 def get_project(db, actor, project_id, *, edit=False):
     row = db.execute(
         """select id, title, semester, contributors, demo_url, github_url, website_url,
-                  writeup, published, version
+                  writeup, published, version, google_slides_url, presentation_pdf_id
            from sigaida.projects where id = %s""",
         (project_id,),
     ).fetchone()
@@ -203,19 +203,66 @@ def project(project_id: UUID, db: DB, actor: User):
 @app.put("/projects/{project_id}")
 def update_project(project_id: UUID, data: ProjectEdit, db: DB, actor: User):
     require_user(actor)
-    get_project(db, actor, project_id, edit=True)
+    current = get_project(db, actor, project_id, edit=True)
+    slides_url = current["google_slides_url"]
+    if "google_slides_url" in data.model_fields_set:
+        slides_url = str(data.google_slides_url) if data.google_slides_url else None
+    pdf_id = current["presentation_pdf_id"]
+    if "presentation_pdf_id" in data.model_fields_set:
+        pdf_id = data.presentation_pdf_id
+    if pdf_id is not None and pdf_id != current["presentation_pdf_id"]:
+        pdf = presentation_storage("HEAD", project_id, pdf_id)
+        if not pdf.is_success:
+            raise HTTPException(422, "Upload the presentation PDF before saving")
     result = db.execute(
         """update sigaida.projects
            set title = %s, semester = %s, contributors = %s, demo_url = %s, github_url = %s,
-               website_url = %s, writeup = %s, published = %s, version = version + 1
+               website_url = %s, writeup = %s, published = %s, google_slides_url = %s,
+               presentation_pdf_id = %s, version = version + 1
            where id = %s and version = %s""",
         (data.title, data.semester, data.contributors, *[
             str(url) if url else None for url in (data.demo_url, data.github_url, data.website_url)
-        ], Jsonb(data.writeup), data.published, project_id, data.version),
+        ], Jsonb(data.writeup), data.published, slides_url, pdf_id, project_id, data.version),
     )
     if result.rowcount == 0:
         raise HTTPException(409, "Someone saved a newer version. Copy your changes before reloading.")
     return get_project(db, actor, project_id)
+
+
+def presentation_storage(method, project_id, pdf_id, **kwargs):
+    prefix = "authenticated/" if method in {"GET", "HEAD"} else ""
+    path = f"/storage/v1/object/{prefix}project-presentations/{project_id}/{pdf_id}.pdf"
+    return supabase_request(method, path, setting("SUPABASE_SERVICE_ROLE_KEY"), **kwargs)
+
+
+@app.post("/projects/{project_id}/presentation", status_code=201)
+def upload_presentation(project_id: UUID, db: DB, actor: User, file: Annotated[UploadFile, File()]):
+    require_user(actor)
+    get_project(db, actor, project_id, edit=True)
+    content = file.file.read(MAX_PRESENTATION_BYTES + 1)
+    if len(content) > MAX_PRESENTATION_BYTES:
+        raise HTTPException(413, "Choose a presentation PDF no larger than 4 MB")
+    if not content.startswith(b"%PDF-") or not content.rstrip().endswith(b"%%EOF"):
+        raise HTTPException(415, "Choose a valid PDF exported from your slide deck")
+    pdf_id = uuid4()
+    response = presentation_storage(
+        "POST", project_id, pdf_id, content=content, headers={"Content-Type": "application/pdf"},
+    )
+    if not response.is_success:
+        raise HTTPException(502, "Presentation upload failed")
+    return {"id": pdf_id}
+
+
+@app.get("/projects/{project_id}/presentation/{pdf_id}")
+def read_presentation(project_id: UUID, pdf_id: UUID, db: DB, actor: User):
+    current = get_project(db, actor, project_id)
+    if current["presentation_pdf_id"] != pdf_id:
+        raise HTTPException(404, "Presentation PDF not found")
+    response = presentation_storage("GET", project_id, pdf_id)
+    if not response.is_success:
+        raise HTTPException(502, "Presentation storage unavailable")
+    return Response(response.content, media_type="application/pdf",
+                    headers={"X-Content-Type-Options": "nosniff"})
 
 
 def image_path(project_id, image_id):

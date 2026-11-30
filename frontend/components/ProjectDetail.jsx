@@ -31,20 +31,70 @@ function Demo({ url, title }) {
   );
 }
 
+function PresentationPdf({ projectId, pdfId, token }) {
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let objectUrl;
+    api(`/projects/${projectId}/presentation/${pdfId}`, { token, signal: controller.signal, blob: true })
+      .then((file) => {
+        if (controller.signal.aborted) return;
+        objectUrl = URL.createObjectURL(file);
+        setResult({ token, url: objectUrl });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setResult({ token, error: error.message });
+      });
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [projectId, pdfId, token]);
+
+  if (!result || result.token !== token) return <p role="status">Loading presentation PDF…</p>;
+  if (result.error) return <p className="form-error" role="alert">{result.error}</p>;
+  return (
+    <>
+      <iframe className="presentation-viewer" title="Presentation PDF" src={result.url + "#view=Fit"} />
+      <a className="text-link demo-source" href={result.url} download="presentation.pdf">Download PDF</a>
+    </>
+  );
+}
+
+const maxPdfBytes = 4 * 1024 * 1024;
+
 function ProjectEditor({ project, token, onSave, onCancel }) {
   const [published, setPublished] = useState(project.published);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [pdfId, setPdfId] = useState(project.presentation_pdf_id || null);
+  const [pdfFile, setPdfFile] = useState(null);
+  const pdfInput = useRef(null);
   const writeup = useRef(project.writeup);
   const baseVersion = useRef(project.version);
 
   async function save(event) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
+    if (pdfFile && pdfFile.size > maxPdfBytes) {
+      setError("Choose a presentation PDF no larger than 4 MB.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
+      let attachmentId = pdfId;
+      if (pdfFile) {
+        const upload = new FormData();
+        upload.set("file", pdfFile);
+        const result = await api(`/projects/${project.id}/presentation`, { token, method: "POST", body: upload });
+        attachmentId = result.id;
+        setPdfId(attachmentId);
+        setPdfFile(null);
+        pdfInput.current.value = "";
+      }
       const updated = await api(`/projects/${project.id}`, {
         token, method: "PUT", body: {
           ...fields,
@@ -52,6 +102,8 @@ function ProjectEditor({ project, token, onSave, onCancel }) {
           demo_url: fields.demo_url || null,
           github_url: fields.github_url || null,
           website_url: fields.website_url || null,
+          google_slides_url: fields.google_slides_url || null,
+          presentation_pdf_id: attachmentId,
           writeup: writeup.current,
           published,
           version: baseVersion.current,
@@ -79,6 +131,21 @@ function ProjectEditor({ project, token, onSave, onCancel }) {
           <label className="wide">Video demo URL <input type="url" name="demo_url" defaultValue={project.demo_url || ""} placeholder="YouTube, Vimeo, or a direct video link" /></label>
           <label>GitHub URL <input type="url" name="github_url" defaultValue={project.github_url || ""} /></label>
           <label>Website URL (optional) <input type="url" name="website_url" defaultValue={project.website_url || ""} /></label>
+          <label className="wide">Google Slides link (optional) <input type="url" name="google_slides_url"
+            defaultValue={project.google_slides_url || ""} placeholder="https://docs.google.com/presentation/…" /></label>
+          <div className="wide">
+            <label>Presentation PDF (optional) <input ref={pdfInput} type="file" accept=".pdf,application/pdf"
+              aria-describedby="pdf-upload-note" onChange={(event) => setPdfFile(event.target.files[0] || null)} /></label>
+            <p className="field-note" id="pdf-upload-note">Export one slide per PDF page. Maximum file size is 4 MB.</p>
+            {(pdfId || pdfFile) && (
+              <button type="button" className="button compact" onClick={() => {
+                setPdfId(null);
+                setPdfFile(null);
+                pdfInput.current.value = "";
+              }}>Remove PDF</button>
+            )}
+            {pdfId && !pdfFile && <p className="field-note">A presentation PDF is attached.</p>}
+          </div>
         </div>
         <h2>Project writeup</h2>
         <Writeup projectId={project.id} token={token} content={project.writeup} editable
@@ -169,6 +236,18 @@ export default function ProjectDetail() {
                 {project.website_url && <a className="button" href={project.website_url}>Project website</a>}
               </div>}
               <Demo url={project.demo_url} title={project.title} />
+              {(project.google_slides_url || project.presentation_pdf_id) && (
+                <section className="demo-section">
+                  <h2>Presentation slides</h2>
+                  {project.google_slides_url && (
+                    <p><a className="button" href={project.google_slides_url} target="_blank" rel="noopener noreferrer">Open Google Slides</a></p>
+                  )}
+                  {project.presentation_pdf_id && (
+                    <PresentationPdf key={project.presentation_pdf_id} projectId={project.id}
+                      pdfId={project.presentation_pdf_id} token={token} />
+                  )}
+                </section>
+              )}
               <Writeup key={`${scope}:${project.version}`} projectId={project.id} token={token} content={project.writeup} />
             </>
           )}

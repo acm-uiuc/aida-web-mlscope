@@ -207,6 +207,8 @@ textarea { resize: vertical; }
 .mode [aria-pressed=true] { opacity: 1; }
 .demo-section, .resource-links { margin-bottom: 2rem; }
 .video { width: 100%; aspect-ratio: 16 / 9; display: block; border: 1px solid var(--border); background: #080a08; border-radius: .6rem; }
+.presentation-viewer { width: 100%; height: clamp(20rem, 65vh, 46rem); display: block; border: 1px solid var(--border); border-radius: .6rem; }
+.field-note { margin: .4rem 0; color: var(--secondary); font-size: .9rem; }
 .demo-source { display: inline-block; margin-top: .5rem; }
 .writeup { color: var(--ink); overflow-wrap: anywhere; }
 .writeup .tiptap { outline: none; }

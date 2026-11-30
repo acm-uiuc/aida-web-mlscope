@@ -1,12 +1,15 @@
 import json
 import re
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 
 IMAGE_PATH = re.compile(r"project-image:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 IMAGE_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp", "GIF": "image/gif"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_PRESENTATION_BYTES = 4 * 1024 * 1024
+GOOGLE_SLIDES_PATH = re.compile(r"/presentation/(?:u/\d+/)?d/(?:e/)?[\w-]+(?:/.*)?")
 
 DEFAULT_WRITEUP = {
     "type": "doc",
@@ -70,6 +73,8 @@ class ProjectEdit(ProjectBasics):
     demo_url: HttpUrl | None = None
     github_url: HttpUrl | None = None
     website_url: HttpUrl | None = None
+    google_slides_url: HttpUrl | None = None
+    presentation_pdf_id: UUID | None = None
     writeup: dict
     published: bool
     version: int = Field(ge=1)
@@ -107,6 +112,16 @@ class ProjectEdit(ProjectBasics):
         direct = path.lower().endswith((".mp4", ".webm", ".ogg"))
         if value.scheme != "https" or not (youtube or vimeo or direct):
             raise ValueError("Use an HTTPS YouTube, Vimeo, MP4, WebM, or Ogg video link")
+        return value
+
+    @field_validator("google_slides_url")
+    @classmethod
+    def check_google_slides(cls, value):
+        if value is not None and (
+            value.scheme != "https" or value.host != "docs.google.com"
+            or not GOOGLE_SLIDES_PATH.fullmatch(value.path or "")
+        ):
+            raise ValueError("Use an HTTPS Google Slides presentation link")
         return value
 
 
