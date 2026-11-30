@@ -1,5 +1,3 @@
-begin;
-
 -- Keep application data out of the browser-facing Supabase Data API.
 create schema if not exists sigaida;
 revoke all on schema sigaida from public, anon, authenticated;
@@ -42,5 +40,3 @@ values ('project-images', 'project-images', false, 5242880,
 on conflict (id) do update set public = false,
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
-
-commit;

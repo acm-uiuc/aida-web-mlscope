@@ -6,17 +6,29 @@ The SIGAIDA club site is a static Next.js export. GitHub Pages serves it, and th
 | --- | --- |
 | `frontend/` | Public pages, project archive, moderator tools, and the Tiptap editor |
 | `backend/` | FastAPI routes, project permissions, and document validation |
-| `supabase/schema.sql` | Database tables and private image bucket |
+| `supabase/migrations/` | Database migrations, including the projects tables and private image bucket |
 | `ml_scope/` | Original standalone ML Scope site, copied into the frontend export by the build script |
 
 ## Run locally
 
-Use Node.js 22 and Python 3.12.
+Use Node.js 22, Python 3.12, and Docker. From the repository root, start Docker and run:
 
-1. Create a Supabase project and run `supabase/schema.sql` in the SQL editor. Keep the `sigaida` schema out of the Supabase Data API’s exposed schemas.
-2. In Supabase Auth, enable email sign-in and add `http://localhost:3000/projects/**` to the allowed redirect URLs. If you use different ports or domains, add those URLs as well. The sign-in email template should contain the normal magic link (`{{ .ConfirmationURL }}`). For real users, configure custom SMTP in Supabase.
-3. Copy `backend/.env.example` to `backend/.env`. Set the private Postgres connection string, Supabase project URL, publishable key, and a server-side secret or legacy service-role key for Storage. The connection must be able to use the `sigaida` tables. Use the Supabase session pooler connection string if your host requires IPv4.
-4. Copy `frontend/.env.example` to `frontend/.env.local`. Use the matching Supabase URL and publishable key. Leave the API URL at `http://localhost:8000` for local development.
+```sh
+npx --yes supabase@3.4.0 start
+```
+
+The CLI starts Postgres, Auth, Storage, Supabase Studio, and a test email inbox. A fresh database applies the migrations automatically. The first start downloads the Docker images. Use `npx --yes supabase@3.4.0 status` to see the local URLs and keys.
+
+Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`. Set these values from the CLI output:
+
+| App variable | Supabase value |
+| --- | --- |
+| `DATABASE_URL` | Database URL, normally `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
+| `SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL` | Project URL, normally `http://127.0.0.1:54321` |
+| `SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (or the legacy anon key) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side secret key or legacy service-role key |
+
+Leave `FRONTEND_ORIGINS` and `NEXT_PUBLIC_API_URL` set to the local defaults. Keep the database connection string and the server-side key in the backend env file.
 
 Run the backend in one terminal and the frontend in another.
 
@@ -34,7 +46,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000/`. To grant moderator access, first have the moderator sign in. Find their user ID in Supabase under **Authentication → Users**, then run:
+Open `http://localhost:3000/projects/` and sign in with a test email. Open the [local email inbox](http://127.0.0.1:54324) and click the magic link there. To grant moderator access, find the signed-in user’s ID under **Authentication → Users** in [local Supabase Studio](http://127.0.0.1:54323), then run this in the SQL editor:
 
 ```sql
 insert into sigaida.moderators (user_id)
@@ -44,11 +56,21 @@ on conflict do nothing;
 
 Moderators can create a private project from the Projects page and share its code with the team. Members can enter that code, edit the project, and save it as public or private. Once members have joined, rotating the code only prevents new joins using the old code.
 
+Stop Supabase with `npx --yes supabase@3.4.0 stop`. The local data is preserved. To add a schema change, run `npx --yes supabase@3.4.0 migration new <name>` and add the SQL to the generated file. Apply pending migrations to a running local database with `npx --yes supabase@3.4.0 migration up`.
+
 ## Deploy
 
-1. Deploy `backend/` to a Python host that supports HTTPS. Install with `pip install -r requirements.txt` and start with `uvicorn main:app --host 0.0.0.0 --port "$PORT"` if the host supplies `PORT`. Set the backend environment variables there, including `FRONTEND_ORIGINS=https://aida.acm.illinois.edu`.
-2. In Supabase Auth, set the production Site URL to `https://aida.acm.illinois.edu` and add `https://aida.acm.illinois.edu/projects/**` to Redirect URLs. Set up SMTP before inviting members.
-3. In GitHub, set the values from `frontend/.env.example` as repository **Actions variables**, using the deployed HTTPS API URL. Optionally set the confirmed SIGAIDA Instagram URL. The footer links to ACM’s Instagram until that variable is set. Only the public Supabase key belongs in frontend settings.
-4. Under **Settings → Pages**, switch the publishing source to **GitHub Actions** and retain the custom domain. The workflow builds on pull requests and publishes the static export from `main`.
+1. Create a hosted Supabase project. From the repo root, log in, link the hosted project, and apply the migrations. This applies the schema and creates the private image bucket. Local accounts, projects, and uploaded images stay local.
+
+   ```sh
+   npx --yes supabase@3.4.0 login
+   npx --yes supabase@3.4.0 link --project-ref <project-ref>
+   npx --yes supabase@3.4.0 db push --remote
+   ```
+
+2. Deploy `backend/` to a Python host that supports HTTPS. Install with `pip install -r requirements.txt` and start with `uvicorn main:app --host 0.0.0.0 --port "$PORT"` if the host supplies `PORT`. Set the backend environment variables there with the hosted Supabase values, including `FRONTEND_ORIGINS=https://aida.acm.illinois.edu`.
+3. In Supabase Auth, set the production Site URL to `https://aida.acm.illinois.edu` and add `https://aida.acm.illinois.edu/projects/**` to Redirect URLs. Set up SMTP before inviting members.
+4. In GitHub, set the values from `frontend/.env.example` as repository **Actions variables**, using the deployed HTTPS API URL. Optionally set the confirmed SIGAIDA Instagram URL. The footer links to ACM’s Instagram until that variable is set. Only the public Supabase key belongs in frontend settings.
+5. Under **Settings → Pages**, switch the publishing source to **GitHub Actions** and retain the custom domain. The workflow builds on pull requests and publishes the static export from `main`.
 
 `npm run build` from `frontend/` writes the export to `frontend/out/`. Project links use `/projects/view/?id=…` so new projects open directly without a frontend rebuild. Uploaded writeup images go through the same access checks as their project. Demo videos are provided by external hosts, so their privacy also depends on the video host’s settings.
