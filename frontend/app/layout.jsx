@@ -22,7 +22,7 @@ export default function Layout({ children }) {
             <nav aria-label="Main navigation">
               <Link href="/projects/">Projects</Link>
               <a href="/ml_scope/">ML Scope</a>
-              <a className="nav-join" href={discord}>Join Discord</a>
+              <a className="nav-join" href={discord} target="_blank" rel="noopener noreferrer">Join Discord</a>
             </nav>
           </div>
         </header>
@@ -34,7 +34,7 @@ export default function Layout({ children }) {
               <p>A special interest group of <a href="https://www.acm.illinois.edu/">ACM at Illinois</a>.</p>
             </div>
             <div className="footer-links">
-              <a href={discord}>Discord</a>
+              <a href={discord} target="_blank" rel="noopener noreferrer">Discord</a>
               <a href={instagram || "https://instagram.com/acm.uiuc"}>{instagram ? "Instagram" : "ACM Instagram"}</a>
               <a href="mailto:sigaida-adm@acm.illinois.edu">Email</a>
             </div>

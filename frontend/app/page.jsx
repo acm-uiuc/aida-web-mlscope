@@ -35,7 +35,7 @@ export default function Home() {
           <h1>Learn AI.<br /><em>Build together.</em></h1>
           <p className="hero-description">We’re the Special Interest Group for Artificial Intelligence and Data Science at UIUC. Come learn machine learning and put it to work on a team project.</p>
           <div className="actions">
-            <a className="button primary" href={discord}>Join Discord</a>
+            <a className="button primary" href={discord} target="_blank" rel="noopener noreferrer">Join Discord</a>
             <Link className="button" href="/projects/">Explore projects</Link>
           </div>
         </div>

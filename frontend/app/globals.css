@@ -141,7 +141,8 @@ h1 {
 .status-tag { display: inline-block; color: var(--secondary); border: 1px solid var(--border); border-radius: 1rem; padding: .12rem .55rem; font-size: .78rem; letter-spacing: 0; text-transform: none; }
 
 .inline-form { display: flex; gap: .7rem; align-items: flex-end; flex-wrap: wrap; }
-.project-actions .inline-form { width: 100%; }
+.project-actions .inline-form, .project-actions .sign-in-options { width: 100%; }
+.sign-in-options { display: grid; justify-items: start; gap: .7rem; }
 label:not(.switch) { display: grid; gap: .3rem; font-weight: 600; }
 input:not([type=checkbox]), textarea {
   width: 100%;

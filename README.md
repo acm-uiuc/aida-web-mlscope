@@ -58,6 +58,27 @@ Moderators can create a private project from the Projects page and share its cod
 
 Stop Supabase with `npx --yes supabase@3.4.0 stop`. The local data is preserved. To add a schema change, run `npx --yes supabase@3.4.0 migration new <name>` and add the SQL to the generated file. Apply pending migrations to a running local database with `npx --yes supabase@3.4.0 migration up`.
 
+### Google sign-in
+
+Email sign-in works with the default local setup. To enable Google locally:
+
+1. In Google Cloud, create an OAuth client of type **Web application**. Add `http://127.0.0.1:54321/auth/v1/callback` to its authorized redirect URIs. If your Google app is in Testing, add the accounts you’ll use to its test users.
+2. Put the OAuth client ID and secret in the ignored file `supabase/.env` as `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`. Add this block under `auth` in your local `supabase/config.jsonc`:
+
+   ```json
+   "external": {
+     "google": {
+       "enabled": true,
+       "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+       "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+     }
+   }
+   ```
+
+3. Restart Supabase with the CLI. Set `NEXT_PUBLIC_GOOGLE_SIGN_IN_ENABLED=true` in `frontend/.env.local` and restart Next.js. This enables the **Sign in with Google** button.
+
+For production, enable Google under **Authentication → Sign In / Providers** in the hosted Supabase dashboard and put the production OAuth credentials there. Add the exact callback URL shown by Supabase to the Google OAuth client’s authorized redirect URIs, then set `NEXT_PUBLIC_GOOGLE_SIGN_IN_ENABLED=true` in the repository’s Actions variables and rebuild the site. Keep the Google client secret out of the frontend and Git.
+
 ## Deploy
 
 1. Create a hosted Supabase project. From the repo root, log in, link the hosted project, and apply the migrations. This applies the schema and creates the private image bucket. Local accounts, projects, and uploaded images stay local.
