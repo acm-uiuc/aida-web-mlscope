@@ -31,6 +31,25 @@ function Demo({ url, title }) {
   );
 }
 
+function GoogleSlides({ url }) {
+  const source = new URL(url);
+  const deck = source.pathname.match(/^\/presentation\/(?:u\/\d+\/)?d\/((?:e\/)?[\w-]+)(?:\/|$)/);
+  let embed;
+  if (source.origin === "https://docs.google.com" && deck) {
+    embed = new URL(`/presentation/d/${deck[1]}/embed`, source.origin);
+    embed.searchParams.set("start", "false");
+    const resourceKey = source.searchParams.get("resourcekey");
+    if (resourceKey) embed.searchParams.set("resourcekey", resourceKey);
+  }
+
+  return (
+    <>
+      {embed && <iframe className="video" title="Google Slides presentation" src={embed.href} allowFullScreen loading="lazy" />}
+      <a className="text-link demo-source" href={url} target="_blank" rel="noopener noreferrer">Open Google Slides</a>
+    </>
+  );
+}
+
 function PresentationPdf({ projectId, pdfId, token }) {
   const [result, setResult] = useState(null);
 
@@ -239,9 +258,7 @@ export default function ProjectDetail() {
               {(project.google_slides_url || project.presentation_pdf_id) && (
                 <section className="demo-section">
                   <h2>Presentation slides</h2>
-                  {project.google_slides_url && (
-                    <p><a className="button" href={project.google_slides_url} target="_blank" rel="noopener noreferrer">Open Google Slides</a></p>
-                  )}
+                  {project.google_slides_url && <GoogleSlides url={project.google_slides_url} />}
                   {project.presentation_pdf_id && (
                     <PresentationPdf key={project.presentation_pdf_id} projectId={project.id}
                       pdfId={project.presentation_pdf_id} token={token} />
