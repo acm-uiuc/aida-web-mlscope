@@ -138,9 +138,55 @@ h1 {
 .project-card:hover { border-color: var(--accent); }
 .project-card h3 { font-size: 1.4rem; margin: .4rem 0 .65rem; }
 .project-card p { margin: .3rem 0 0; color: var(--secondary); overflow-wrap: anywhere; }
+.award-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.award-gold { --medal: #f4d269; --medal-bg: #473513; }
+.award-silver { --medal: #d8e2ed; --medal-bg: #303a49; }
+.award-bronze { --medal: #e9ad84; --medal-bg: #492b20; }
+.award-card .project-card, .award-empty {
+  background: linear-gradient(145deg, var(--medal-bg), var(--surface));
+  border: 1px solid var(--medal);
+  border-radius: .75rem;
+}
+.award-card .project-card:hover { box-shadow: 0 0 0 1px var(--medal); border-color: var(--medal); }
+.award-empty {
+  display: grid;
+  place-items: center;
+  min-height: 8rem;
+  height: 100%;
+  font-size: clamp(1.4rem, 4vw, 2.4rem);
+  font-weight: 800;
+  color: var(--medal);
+  background: var(--surface);
+}
+.award-badge {
+  display: inline-block;
+  padding: .15rem .55rem;
+  border-radius: 1rem;
+  background: var(--medal);
+  color: #17140f;
+  font-size: .82rem;
+  font-weight: 750;
+}
+@media (max-width: 620px) {
+  .award-grid { grid-template-columns: 1fr; }
+}
 .status-tag { display: inline-block; color: var(--secondary); border: 1px solid var(--border); border-radius: 1rem; padding: .12rem .55rem; font-size: .78rem; letter-spacing: 0; text-transform: none; }
 
 .inline-form { display: flex; gap: .7rem; align-items: flex-end; flex-wrap: wrap; }
+.award-editor { margin-top: 1.25rem; padding-block: 1rem; border-top: 1px solid var(--border); }
+.award-editor h3 { margin: 0 0 .75rem; }
+.award-editor label { flex: 1 1 9rem; min-width: 0; }
+.award-editor select {
+  width: 100%;
+  min-height: 2.65rem;
+  padding: .5rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: .35rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+.award-editor p { margin: .65rem 0 0; }
 .project-actions .inline-form { width: 100%; }
 .modal {
   position: fixed;

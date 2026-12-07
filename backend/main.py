@@ -19,6 +19,7 @@ from psycopg.types.json import Jsonb
 
 from content import (
     DEFAULT_WRITEUP, IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_PRESENTATION_BYTES, JoinProject, ProjectBasics, ProjectEdit,
+    ShowcaseAwards,
 )
 
 load_dotenv(Path(__file__).with_name(".env"))
@@ -138,7 +139,7 @@ def health():
 @app.get("/projects")
 def projects(db: DB, actor: User):
     rows = db.execute(
-        """select id, title, semester, contributors, published
+        """select id, title, semester, contributors, published, award_place
            from sigaida.projects p
            where p.published or %s or exists (
              select 1 from sigaida.project_members m where m.project_id = p.id and m.user_id = %s
@@ -168,9 +169,34 @@ def join_project(data: JoinProject, db: DB, actor: User):
 def moderator_projects(db: DB, actor: User):
     require_moderator(actor)
     return db.execute(
-        """select id, title, semester, published, join_code from sigaida.projects
+        """select id, title, semester, published, join_code, award_place from sigaida.projects
            order by published asc, created_at desc"""
     ).fetchall()
+
+
+@app.put("/moderator/awards/fall-2026")
+def save_showcase_awards(data: ShowcaseAwards, db: DB, actor: User):
+    require_moderator(actor)
+    places = (data.first, data.second, data.third)
+    winners = [project_id for project_id in places if project_id is not None]
+    if len(winners) != len(set(winners)):
+        raise HTTPException(422, "A project can hold only one place")
+
+    db.execute("select pg_advisory_xact_lock(hashtext('sigaida.fall-2026-awards'))")
+    eligible = db.execute(
+        """select id from sigaida.projects
+           where id = any(%s::uuid[]) and published and lower(semester) = 'fall 2026'
+           order by id for update""",
+        (winners,),
+    ).fetchall()
+    if len(eligible) != len(winners):
+        raise HTTPException(422, "Choose only published Fall 2026 projects")
+
+    db.execute("update sigaida.projects set award_place = null where award_place is not null")
+    for place, project_id in enumerate(places, start=1):
+        if project_id is not None:
+            db.execute("update sigaida.projects set award_place = %s where id = %s", (place, project_id))
+    return {"places": places}
 
 
 @app.post("/moderator/projects", status_code=201)
@@ -218,11 +244,14 @@ def update_project(project_id: UUID, data: ProjectEdit, db: DB, actor: User):
         """update sigaida.projects
            set title = %s, semester = %s, contributors = %s, demo_url = %s, github_url = %s,
                website_url = %s, writeup = %s, published = %s, google_slides_url = %s,
-               presentation_pdf_id = %s, version = version + 1
+               presentation_pdf_id = %s,
+               award_place = case when %s and lower(%s) = 'fall 2026' then award_place end,
+               version = version + 1
            where id = %s and version = %s""",
         (data.title, data.semester, data.contributors, *[
             str(url) if url else None for url in (data.demo_url, data.github_url, data.website_url)
-        ], Jsonb(data.writeup), data.published, slides_url, pdf_id, project_id, data.version),
+        ], Jsonb(data.writeup), data.published, slides_url, pdf_id,
+         data.published, data.semester, project_id, data.version),
     )
     if result.rowcount == 0:
         raise HTTPException(409, "Someone saved a newer version. Copy your changes before reloading.")

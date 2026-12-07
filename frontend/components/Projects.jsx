@@ -7,19 +7,51 @@ import { publicPath } from "../lib/site";
 import Modal from "./Modal";
 import { SignIn, useSession } from "./Session";
 
+const showcaseSemester = "Fall 2026";
+const awards = [
+  { rank: 1, label: "1st", color: "gold", field: "first" },
+  { rank: 2, label: "2nd", color: "silver", field: "second" },
+  { rank: 3, label: "3rd", color: "bronze", field: "third" },
+];
+
+function isShowcaseProject(project) {
+  return project.published && project.semester.toLowerCase() === showcaseSemester.toLowerCase();
+}
+
+function ProjectCard({ project, award }) {
+  return (
+    <Link className="project-card" href={projectHref(project.id)}>
+      {award && <span className="award-badge">{award.label} place</span>}
+      {!project.published && <span className="status-tag">Private</span>}
+      <h3>{project.title}</h3>
+      {project.contributors.length > 0 && <p>{project.contributors.join(", ")}</p>}
+      {!project.published && <p>{project.semester}</p>}
+    </Link>
+  );
+}
+
 function ProjectCards({ projects }) {
   return (
     <ul className="card-grid">
-      {projects.map((project) => (
-        <li key={project.id}>
-          <Link className="project-card" href={projectHref(project.id)}>
-            {!project.published && <span className="status-tag">Private</span>}
-            <h3>{project.title}</h3>
-            {project.contributors.length > 0 && <p>{project.contributors.join(", ")}</p>}
-            {!project.published && <p>{project.semester}</p>}
-          </Link>
-        </li>
-      ))}
+      {projects.map((project) => <li key={project.id}><ProjectCard project={project} /></li>)}
+    </ul>
+  );
+}
+
+function ShowcaseAwards({ projects }) {
+  return (
+    <ul className="card-grid award-grid" aria-label="Fall 2026 awards">
+      {awards.map((award) => {
+        const winner = projects.find((project) => project.award_place === award.rank);
+        return (
+          <li key={award.rank} className={`award-card award-${award.color}`}>
+            {winner ? <ProjectCard project={winner} award={award} /> :
+              <div className="award-empty" aria-label={`${award.label} place, unassigned`}>
+                <span>{award.label}</span>
+              </div>}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -51,6 +83,58 @@ function JoinProject({ token }) {
         {error && <p className="form-error" role="alert">{error}</p>}
       </form>
     </Modal>
+  );
+}
+
+function AwardEditor({ projects, token, onSaved }) {
+  const eligible = projects.filter(isShowcaseProject);
+  const [places, setPlaces] = useState(() => awards.map(
+    (award) => eligible.find((project) => project.award_place === award.rank)?.id || "",
+  ));
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  async function save(event) {
+    event.preventDefault();
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const body = Object.fromEntries(awards.map((award, index) => [award.field, places[index] || null]));
+      const result = await api("/moderator/awards/fall-2026", { token, method: "PUT", body });
+      onSaved(result.places);
+      setFeedback({ text: "Awards saved." });
+    } catch (error) {
+      setFeedback({ text: error.message, error: true });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="award-editor" onSubmit={save}>
+      <h3>Fall 2026 awards</h3>
+      <div className="inline-form">
+        {awards.map((award, index) => (
+          <label key={award.rank}>
+            {`${award.label} place`}
+            <select value={places[index]} disabled={saving} onChange={(event) => {
+              const selected = event.target.value;
+              setPlaces((previous) => previous.map((id, position) => {
+                if (position === index) return selected;
+                return id === selected ? "" : id;
+              }));
+              setFeedback(null);
+            }}>
+              <option value="">Unassigned</option>
+              {eligible.map((project) => <option key={project.id} value={project.id}>{project.title}</option>)}
+            </select>
+          </label>
+        ))}
+        <button className="button primary" disabled={saving || !eligible.length}>{saving ? "Saving…" : "Save awards"}</button>
+      </div>
+      {!eligible.length && <p>Publish a Fall 2026 project to assign it an award.</p>}
+      {feedback && <p className={feedback.error ? "form-error" : ""} role={feedback.error ? "alert" : "status"}>{feedback.text}</p>}
+    </form>
   );
 }
 
@@ -122,6 +206,13 @@ function ModeratorPanel({ token, onChange }) {
             <button className="button primary" disabled={busy || !projects}>Create private project</button>
           </form>
           {error && <p className="form-error" role="alert">{error}</p>}
+          {projects && <AwardEditor projects={projects} token={token} onSaved={(places) => {
+            setProjects((previous) => previous?.map((project) => ({
+              ...project,
+              award_place: places.includes(project.id) ? places.indexOf(project.id) + 1 : null,
+            })) ?? null);
+            onChange();
+          }} />}
           {projects ? (
             <ul className="moderator-list">
               {projects.map((project) => (
@@ -173,7 +264,10 @@ export default function Projects() {
   const projects = data?.projects || [];
   const privateProjects = projects.filter((project) => !project.published);
   const published = projects.filter((project) => project.published);
-  const semesters = [...new Set(published.map((project) => project.semester))];
+  const semesters = [...new Set([
+    ...published.map((project) => isShowcaseProject(project) ? showcaseSemester : project.semester),
+    showcaseSemester,
+  ])];
 
   return (
     <div className="shell page">
@@ -202,12 +296,18 @@ export default function Projects() {
       {hasProjectApi && !data && !error && <p role="status">Loading projects…</p>}
       {privateProjects.length > 0 && <section className="project-group"><h2>Private projects</h2><ProjectCards projects={privateProjects} /></section>}
       {data && published.length === 0 && <div className="panel"><p>No projects have been published yet.</p></div>}
-      {semesters.map((semester) => (
-        <section className="project-group" key={semester}>
-          <h2>{semester}</h2>
-          <ProjectCards projects={published.filter((project) => project.semester === semester)} />
-        </section>
-      ))}
+      {data && semesters.map((semester) => {
+        const showcase = semester === showcaseSemester;
+        const entries = published.filter((project) => showcase ? isShowcaseProject(project) : project.semester === semester);
+        const regular = entries.filter((project) => !project.award_place);
+        return (
+          <section className="project-group" key={semester}>
+            <h2>{semester}</h2>
+            {showcase && <ShowcaseAwards projects={entries} />}
+            {regular.length > 0 && <ProjectCards projects={regular} />}
+          </section>
+        );
+      })}
     </div>
   );
 }

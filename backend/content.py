@@ -127,3 +127,9 @@ class ProjectEdit(ProjectBasics):
 
 class JoinProject(BaseModel, str_strip_whitespace=True):
     code: str = Field(min_length=1, max_length=80)
+
+
+class ShowcaseAwards(BaseModel):
+    first: UUID | None
+    second: UUID | None
+    third: UUID | None
